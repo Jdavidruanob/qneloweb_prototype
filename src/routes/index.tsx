@@ -281,7 +281,7 @@ function SwipeableCard({
   const THRESHOLD = 88;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl">
+    <div className="relative rounded-2xl [overflow-x:clip]">
       {enabled && (
         <div className={`absolute inset-0 flex items-center rounded-2xl px-5 ${swipeBg}`}>
           <CheckCircle2 className="h-5 w-5 text-white" />
@@ -1189,10 +1189,18 @@ function App() {
   const selected = orders.find((o) => o.id === selectedId) ?? null;
 
   const notify = (to: string, text: string) =>
-    toast.success(`📲 ${to}`, {
+    toast(`📲 ${to}`, {
       description: text,
-      duration: 2000,
-      style: { background: "#dcf8c6", color: "#0b3d2e", border: "1px solid #25d36655" },
+      duration: 2400,
+      style: {
+        background: "#e9fbe6",
+        color: "#0a3d20",
+        border: "1.5px solid rgba(37,211,102,0.30)",
+        borderRadius: "14px",
+        boxShadow: "0 4px 20px rgba(37,211,102,0.13)",
+        fontSize: "13px",
+        maxWidth: "300px",
+      },
     });
 
   const handleNewOrder = () => {
@@ -1200,7 +1208,6 @@ function App() {
     dispatch({ type: "ADD", order: o });
     ding();
     setTimeout(() => dispatch({ type: "CLEAR_NEW", id: o.id }), 4000);
-    toast(`🛎️ ${o.customer}`, { description: `${fmtCOP(o.total)} · ${o.address}`, duration: 2000 });
   };
 
   const handleAssign = (id: string, courierId: string) => {
@@ -1276,7 +1283,7 @@ function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1500px] px-4 py-4 pb-20 md:px-6 md:py-6 lg:pb-6">
+      <main className="mx-auto max-w-[1500px] px-4 py-4 pb-44 md:px-6 md:pt-6 lg:py-6">
 
         {/* ══ Pedidos ══ */}
         {section === "pedidos" && (
