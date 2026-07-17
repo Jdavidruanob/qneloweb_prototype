@@ -11,7 +11,7 @@ const serverEntry = path.resolve(__dirname, "../dist/server/server.js");
 
 const { default: server } = await import(pathToFileURL(serverEntry).href);
 
-const BASE = "/qneloweb_prototype/";
+const BASE = "/qneloweb_prototype/v1/";
 const response = await server.fetch(
   new Request(`http://localhost${BASE}`),
   {},

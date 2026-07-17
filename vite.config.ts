@@ -13,6 +13,6 @@ export default defineConfig({
     server: { entry: "server" },
   },
   vite: {
-    base: "/qneloweb_prototype/",
+    base: "/qneloweb_prototype/v1/",
   },
 });
