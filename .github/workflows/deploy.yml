@@ -19,17 +19,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - run: npm ci
+      - name: Install dependencies
+        run: npm ci
 
-      - run: npm run build
+      - name: Build v2 (main)
+        run: npm run build && node scripts/prerender.mjs
 
-      - run: node scripts/prerender.mjs
+      - name: Save v2 build
+        run: cp -r dist/client /tmp/v2-dist
+
+      - name: Switch to v1-preview branch
+        run: git checkout v1-preview
+
+      - name: Build v1
+        run: npm run build && node scripts/prerender.mjs
+
+      - name: Copy v1 into /v1/ subfolder
+        run: mkdir -p /tmp/v2-dist/v1 && cp -r dist/client/. /tmp/v2-dist/v1/
+
+      - name: Restore combined dist
+        run: rm -rf dist/client && mv /tmp/v2-dist dist/client
 
       - uses: actions/upload-pages-artifact@v3
         with:
