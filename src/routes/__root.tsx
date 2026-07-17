@@ -120,7 +120,15 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster position="top-right" richColors closeButton />
+      <Toaster
+        position="top-center"
+        richColors
+        closeButton
+        duration={2200}
+        visibleToasts={2}
+        offset={68}
+        toastOptions={{ style: { fontSize: "13px", maxWidth: "340px" } }}
+      />
     </QueryClientProvider>
   );
 }
