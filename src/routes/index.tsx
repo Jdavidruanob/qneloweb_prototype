@@ -554,7 +554,7 @@ function MapsButton({ address }: { address: string }) {
       onMouseLeave={() => setHov(false)}
     >
       {/* Logo oficial Google Maps Platform */}
-      <img src={googleMapsIconUrl} width={22} height={22} alt="" aria-hidden="true" />
+      <img src={googleMapsIconUrl} width={16} height={16} alt="" aria-hidden="true" className="shrink-0" />
       <span className="text-sm font-semibold text-foreground">Ver en Google Maps</span>
       {/* 4 puntos en los colores de Google */}
       <div className="ml-auto flex items-center gap-0.5 pl-1">
