@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { toast } from "sonner";
+import googleMapsIconUrl from "../assets/Google Maps Platform.svg?url";
 import {
   ArrowLeft,
   Banknote,
@@ -552,19 +553,8 @@ function MapsButton({ address }: { address: string }) {
       onMouseEnter={() => setHov(true)}
       onMouseLeave={() => setHov(false)}
     >
-      {/* Pin con gradiente de 4 colores Google */}
-      <svg width="17" height="21" viewBox="0 0 18 22" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="gmap-pin-grad" x1="0" y1="0" x2="18" y2="22" gradientUnits="userSpaceOnUse">
-            <stop offset="0%"   stopColor="#4285F4" />
-            <stop offset="35%"  stopColor="#EA4335" />
-            <stop offset="70%"  stopColor="#FBBC04" />
-            <stop offset="100%" stopColor="#34A853" />
-          </linearGradient>
-        </defs>
-        <path d="M9 0C4.03 0 0 4.03 0 9c0 6.75 9 13 9 13s9-6.25 9-13c0-4.97-4.03-9-9-9z" fill="url(#gmap-pin-grad)" />
-        <circle cx="9" cy="9" r="3.5" fill="white" />
-      </svg>
+      {/* Logo oficial Google Maps Platform */}
+      <img src={googleMapsIconUrl} width={22} height={22} alt="" aria-hidden="true" />
       <span className="text-sm font-semibold text-foreground">Ver en Google Maps</span>
       {/* 4 puntos en los colores de Google */}
       <div className="ml-auto flex items-center gap-0.5 pl-1">
