@@ -5,7 +5,7 @@ import googleMapsIconUrl from "../assets/Google Maps Platform.svg?url";
 import {
   ArrowLeft,
   Banknote,
-  Bell,
+  Bot,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -15,6 +15,7 @@ import {
   Eye,
   EyeOff,
   LayoutDashboard,
+  LogOut,
   Package,
   Pencil,
   Plus,
@@ -45,6 +46,7 @@ type ActiveStatus = "Pendiente" | "Enviado" | "Entregado";
 type PaymentMethod = "Transferencia" | "Efectivo";
 type Section = "pedidos" | "dashboard";
 type DashTab = "resumen" | "usuarios";
+type BotStatus = "healthy" | "sleeping" | "failing";
 
 type Courier = {
   id: string;
@@ -367,8 +369,8 @@ function Logo() {
 
 /* ─── UserSwitcher ─── */
 
-function UserSwitcher({ current, users, onChange, topCourierId }: {
-  current: Courier; users: Courier[]; onChange: (u: Courier) => void; topCourierId: string | null;
+function UserSwitcher({ current, users, onChange, topCourierId, onLogout }: {
+  current: Courier; users: Courier[]; onChange: (u: Courier) => void; topCourierId: string | null; onLogout: () => void;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -405,6 +407,14 @@ function UserSwitcher({ current, users, onChange, topCourierId }: {
                 {u.id === current.id && <Check className="h-4 w-4 text-navy" />}
               </button>
             ))}
+            <div className="border-t border-border">
+              <button
+                onClick={() => { onLogout(); setOpen(false); }}
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm font-semibold text-destructive transition hover:bg-destructive/5"
+              >
+                <LogOut className="h-4 w-4" /> Cerrar sesión
+              </button>
+            </div>
           </div>
         </>
       )}
@@ -818,8 +828,9 @@ function BottomNav({ section, onChange }: { section: Section; onChange: (s: Sect
 
 const COMPROBANTES_PAGE = 10;
 
-function DashboardSection({ orders, users, topCourierId }: {
+function DashboardSection({ orders, users, topCourierId, botStatus, onBotStatusChange, isAdmin }: {
   orders: Order[]; users: Courier[]; topCourierId: string | null;
+  botStatus: BotStatus; onBotStatusChange: (s: BotStatus) => void; isAdmin: boolean;
 }) {
   const [openComprobante, setOpenComprobante] = useState<Order | null>(null);
   const [showAllComp, setShowAllComp] = useState(false);
@@ -843,6 +854,34 @@ function DashboardSection({ orders, users, topCourierId }: {
 
   return (
     <div className="space-y-8">
+      {/* Estado del Bot */}
+      {isAdmin && (
+        <section>
+          <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted-foreground">Estado del Bot</h2>
+          <div className="rounded-2xl border border-border bg-white p-4 shadow-sm">
+            <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+              <Bot className="h-4 w-4" />
+              <span>El bot actualiza este estado vía <code className="rounded bg-secondary px-1 text-xs">?bot=healthy|sleeping|failing</code> en la URL, o manualmente aquí.</span>
+            </div>
+            <div className="flex gap-2">
+              {([
+                { s: "healthy",  label: "Activo",      base: "border-success/40 text-success   hover:bg-success/10",   active: "bg-success   text-white border-success"   },
+                { s: "sleeping", label: "Inactivo",     base: "border-border    text-muted-foreground hover:bg-secondary", active: "bg-gray-500  text-white border-gray-500"  },
+                { s: "failing",  label: "Con fallas",   base: "border-destructive/40 text-destructive hover:bg-destructive/10", active: "bg-destructive text-white border-destructive" },
+              ] as { s: BotStatus; label: string; base: string; active: string }[]).map(({ s, label, base, active }) => (
+                <button
+                  key={s}
+                  onClick={() => onBotStatusChange(s)}
+                  className={`flex-1 rounded-xl border py-2.5 text-xs font-bold transition ${botStatus === s ? active : base}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Taxímetro */}
       <section>
         <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-muted-foreground">El Taxímetro</h2>
@@ -1138,12 +1177,124 @@ function UsersSection({ users, currentUser, onUpdate, topCourierId }: {
   );
 }
 
+/* ─── BotStatusBadge ─── */
+
+const BOT_CFG: Record<BotStatus, { label: string; dot: string }> = {
+  healthy:  { label: "Bot activo",     dot: "bg-success" },
+  sleeping: { label: "Bot inactivo",   dot: "bg-gray-400" },
+  failing:  { label: "Bot con fallas", dot: "bg-destructive animate-pulse-ring" },
+};
+
+function BotStatusBadge({ status }: { status: BotStatus }) {
+  const { label, dot } = BOT_CFG[status];
+  return (
+    <div className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white sm:flex">
+      <Bot className="h-3.5 w-3.5" />
+      <span>{label}</span>
+      <span className={`ml-1 h-2 w-2 rounded-full ${dot}`} />
+    </div>
+  );
+}
+
+/* ─── LoginScreen ─── */
+
+function LoginScreen({ onLogin, users }: { onLogin: (u: Courier) => void; users: Courier[] }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError]       = useState("");
+  const [showPass, setShowPass] = useState(false);
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const user = users.find((u) => u.username === username.trim() && u.password === password);
+    if (user) onLogin(user);
+    else setError("Usuario o contraseña incorrectos");
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm">
+        <div className="mb-8 flex flex-col items-center gap-2">
+          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-navy shadow-lg">
+            <ShoppingBag className="h-7 w-7 text-white" strokeWidth={2.5} />
+          </div>
+          <div className="text-center">
+            <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
+              Mix <span className="text-navy">Qanelo</span>
+            </h1>
+            <p className="text-sm text-muted-foreground">Panel de pedidos</p>
+          </div>
+        </div>
+
+        <div className="rounded-3xl border border-border bg-white p-6 shadow-xl">
+          <h2 className="mb-5 text-base font-bold text-foreground">Iniciar sesión</h2>
+          <form onSubmit={submit} className="space-y-3">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted-foreground">Usuario</label>
+              <input
+                type="text"
+                autoComplete="username"
+                value={username}
+                onChange={(e) => { setUsername(e.target.value); setError(""); }}
+                className="w-full rounded-xl border border-border px-3 py-2.5 text-sm focus:border-navy focus:outline-none"
+                placeholder="nombre de usuario"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-muted-foreground">Contraseña</label>
+              <div className="relative">
+                <input
+                  type={showPass ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); setError(""); }}
+                  className="w-full rounded-xl border border-border px-3 py-2.5 pr-10 text-sm focus:border-navy focus:outline-none"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+            {error && <p className="text-xs font-semibold text-destructive">{error}</p>}
+            <button
+              type="submit"
+              className="mt-2 w-full rounded-xl bg-navy py-3 text-sm font-bold text-white shadow-md transition hover:bg-navy/90 active:scale-[0.99]"
+            >
+              Entrar
+            </button>
+          </form>
+        </div>
+
+        <p className="mt-4 text-center text-[11px] text-muted-foreground">
+          Demo · admin / admin123 · carlos / carlos123
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /* ─── Main App ─── */
 
 function App() {
+  const [loggedIn, setLoggedIn] = useState(() => {
+    const id = sessionStorage.getItem("qnelo_user");
+    return !!id && USERS_INIT.some((u) => u.id === id);
+  });
+  const [botStatus, setBotStatus] = useState<BotStatus>(() => {
+    return (localStorage.getItem("qnelo_bot") as BotStatus | null) ?? "sleeping";
+  });
+
   const [orders, dispatch]    = useReducer(reducer, undefined, seedOrders);
   const [users, setUsers]     = useState<Courier[]>(USERS_INIT);
-  const [currentUser, setCurrentUser] = useState<Courier>(USERS_INIT[0]);
+  const [currentUser, setCurrentUser] = useState<Courier>(() => {
+    const id = sessionStorage.getItem("qnelo_user");
+    return USERS_INIT.find((u) => u.id === id) ?? USERS_INIT[0];
+  });
   const [section, setSection]   = useState<Section>("pedidos");
   const [dashTab, setDashTab]   = useState<DashTab>("resumen");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -1234,6 +1385,47 @@ function App() {
     if (updated) setCurrentUser(updated);
   }, [users]);
 
+  // Bot: lee ?bot=healthy|sleeping|failing de la URL al cargar
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("bot") as BotStatus | null;
+    if (p && (["healthy", "sleeping", "failing"] as BotStatus[]).includes(p)) {
+      localStorage.setItem("qnelo_bot", p);
+      setBotStatus(p);
+      const u = new URL(window.location.href);
+      u.searchParams.delete("bot");
+      window.history.replaceState({}, "", u);
+    }
+  }, []);
+
+  // Bot: polling cada 30s + al volver a la pestaña
+  useEffect(() => {
+    const poll = () => {
+      const s = localStorage.getItem("qnelo_bot") as BotStatus | null;
+      if (s) setBotStatus(s);
+    };
+    const t = setInterval(poll, 30_000);
+    window.addEventListener("focus", poll);
+    return () => { clearInterval(t); window.removeEventListener("focus", poll); };
+  }, []);
+
+  const handleLogin = (user: Courier) => {
+    sessionStorage.setItem("qnelo_user", user.id);
+    setCurrentUser(user);
+    setLoggedIn(true);
+  };
+
+  const handleLogout = () => {
+    sessionStorage.removeItem("qnelo_user");
+    setLoggedIn(false);
+  };
+
+  const handleBotStatus = (s: BotStatus) => {
+    localStorage.setItem("qnelo_bot", s);
+    setBotStatus(s);
+  };
+
+  if (!loggedIn) return <LoginScreen onLogin={handleLogin} users={users} />;
+
   const openOrder = (id: string) => {
     setSelectedId(id);
     if (window.innerWidth < 1024) setMobileDetailOpen(true);
@@ -1263,12 +1455,8 @@ function App() {
           </div>
           <div className="flex-1" />
           <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white sm:flex">
-              <Bell className="h-3.5 w-3.5" />
-              <span>En vivo</span>
-              <span className="ml-1 inline-block h-2 w-2 animate-pulse rounded-full bg-[color:var(--alert-orange)]" />
-            </div>
-            <UserSwitcher current={currentUser} users={users} onChange={setCurrentUser} topCourierId={topCourierId} />
+            <BotStatusBadge status={botStatus} />
+            <UserSwitcher current={currentUser} users={users} onChange={setCurrentUser} topCourierId={topCourierId} onLogout={handleLogout} />
           </div>
         </div>
       </header>
@@ -1390,7 +1578,7 @@ function App() {
                 </button>
               ))}
             </div>
-            {dashTab === "resumen"  && <DashboardSection orders={orders} users={users} topCourierId={topCourierId} />}
+            {dashTab === "resumen"  && <DashboardSection orders={orders} users={users} topCourierId={topCourierId} botStatus={botStatus} onBotStatusChange={handleBotStatus} isAdmin={isAdmin} />}
             {dashTab === "usuarios" && <UsersSection users={users} currentUser={currentUser} onUpdate={setUsers} topCourierId={topCourierId} />}
           </div>
         )}
